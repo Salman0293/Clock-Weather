@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Clock</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-system,Helvetica,Arial,sans-serif;overflow:hidden}
+#wrap{position:absolute;top:0;left:0;right:0;bottom:0;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:space-around;justify-content:space-around;text-align:center;padding:2vh 2vw}
+#time{font-size:24vmax;font-weight:200;line-height:1;letter-spacing:.02em}
+#sec{font-size:8vmax;color:#888}
+#date{font-size:4vmax;color:#aaa}
+#place{font-size:2.4vmax;color:#777;margin-top:.6vmax}
+#now{font-size:4.5vmax}
+#now small{display:block;font-size:2.6vmax;color:#999;margin-top:.4vmax}
+#fc{display:-webkit-box;display:-webkit-flex;display:flex}
+.d{-webkit-flex:1;flex:1;font-size:2.4vmax;color:#ccc}
+.d .ic{font-size:4.5vmax;margin:.4vmax 0}
+.d .hi{color:#ffb070}.d .lo{color:#7fb8ff}.d .pp{color:#888;font-size:2vmax}
+#err{color:#c66;font-size:2vmax;min-height:2.4vmax}
+</style></head><body>
+<div id="wrap">
+<div><span id="time">--:--</span><span id="sec"></span><div id="date"></div><div id="place"></div></div>
+<div id="now">Loading weather...<small></small></div>
+<div id="fc"></div>
+<div id="err"></div>
+</div>
+<script>
+/* URL options (add after the address, starting with ?, joined with &):
+   city=London        place name (looked up automatically)
+   lat=51.5&lon=-0.1  exact coordinates (overrides city)
+   name=Home          label shown under the date
+   units=f            Fahrenheit and mph (default: Celsius and mph); units=kmh for C and km/h
+   h12=1              12-hour clock
+   sec=0              hide seconds
+   Example: ...index.html?city=Leyton  or  ...index.html?lat=40.71&lon=-74.01&name=New+York&units=f&h12=1 */
+var Q={};
+(function(){
+ var s=location.search.replace(/^\?/,'');
+ if(!s)return;
+ var a=s.split('&');
+ for(var i=0;i<a.length;i++){
+  var kv=a[i].split('=');
+  try{Q[kv[0].toLowerCase()]=decodeURIComponent((kv[1]||'').replace(/\+/g,' '));}catch(e){}
+ }
+})();
+var LAT=51.567, LON=-0.010, NAME='Leyton';
+var UNITS=(Q.units||'c').toLowerCase();
+var H12=Q.h12==='1', SHOWSEC=Q.sec!=='0';
+var TU=UNITS==='f'?'fahrenheit':'celsius';
+var WU=UNITS==='kmh'?'kmh':'mph', WL=UNITS==='kmh'?'km/h':'mph';
+var DEG=UNITS==='f'?'\u00B0F':'\u00B0C';
+var WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function p2(n){return n<10?'0'+n:''+n}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function icon(c){
+ if(c===0)return '\u2600\uFE0F';
+ if(c===1||c===2)return '\u26C5';
+ if(c===3)return '\u2601\uFE0F';
+ if(c===45||c===48)return '\uD83C\uDF2B';
+ if(c>=51&&c<=57)return '\uD83C\uDF26';
+ if(c>=61&&c<=67)return '\uD83C\uDF27';
+ if(c>=71&&c<=77||c===85||c===86)return '\u2744\uFE0F';
+ if(c>=80&&c<=82)return '\uD83C\uDF27';
+ if(c>=95)return '\u26C8';
+ return '\u2601\uFE0F';
+}
+function desc(c){
+ if(c===0)return 'Clear';
+ if(c===1)return 'Mostly clear';
+ if(c===2)return 'Partly cloudy';
+ if(c===3)return 'Overcast';
+ if(c===45||c===48)return 'Fog';
+ if(c>=51&&c<=57)return 'Drizzle';
+ if(c>=61&&c<=67)return 'Rain';
+ if(c>=71&&c<=77)return 'Snow';
+ if(c>=80&&c<=82)return 'Showers';
+ if(c===85||c===86)return 'Snow showers';
+ if(c>=95)return 'Thunderstorm';
+ return '';
+}
+function tick(){
+ var d=new Date(),h=d.getHours(),suf='';
+ if(H12){suf=h>=12?' pm':' am';h=h%12;if(h===0)h=12;}else{h=p2(h);}
+ document.getElementById('time').innerHTML=h+':'+p2(d.getMinutes());
+ document.getElementById('sec').innerHTML=(SHOWSEC?':'+p2(d.getSeconds()):'')+suf;
+ document.getElementById('date').innerHTML=WD[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]+' '+d.getFullYear();
+}
+function get(url,ok,fail){
+ var x=new XMLHttpRequest();
+ x.open('GET',url,true);x.timeout=20000;
+ x.onreadystatechange=function(){
+  if(x.readyState!==4)return;
+  if(x.status!==200){fail();return;}
+  try{ok(JSON.parse(x.responseText));}catch(e){fail();}
+ };
+ x.send();
+}
+function setErr(m){document.getElementById('err').innerHTML=m;}
+function load(){
+ var url='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+
+ '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m'+
+ '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'+
+ '&temperature_unit='+TU+'&wind_speed_unit='+WU+'&timezone=auto&forecast_days=7';
+ get(url,function(j){render(j);setErr('');},function(){setErr('Weather update failed, will retry');});
+}
+function render(j){
+ var c=j.current;
+ document.getElementById('now').innerHTML=icon(c.weather_code)+' '+Math.round(c.temperature_2m)+DEG+' &nbsp; '+desc(c.weather_code)+
+ '<small>Feels like '+Math.round(c.apparent_temperature)+DEG+' &nbsp; Humidity '+c.relative_humidity_2m+'% &nbsp; Wind '+Math.round(c.wind_speed_10m)+' '+WL+'</small>';
+ var dl=j.daily,h='';
+ for(var i=0;i<dl.time.length;i++){
+  var p=dl.time[i].split('-');
+  var dt=new Date(+p[0],+p[1]-1,+p[2]);
+  var pr=dl.precipitation_probability_max[i];
+  h+='<div class="d"><div>'+(i===0?'Today':WD[dt.getDay()])+'</div><div class="ic">'+icon(dl.weather_code[i])+'</div>'+
+  '<div class="hi">'+Math.round(dl.temperature_2m_max[i])+'\u00B0</div><div class="lo">'+Math.round(dl.temperature_2m_min[i])+'\u00B0</div>'+
+  '<div class="pp">\uD83D\uDCA7'+(pr===null||pr===undefined?'-':pr+'%')+'</div></div>';
+ }
+ document.getElementById('fc').innerHTML=h;
+}
+function start(){
+ if(Q.name)NAME=Q.name;
+ if(Q.lat&&Q.lon&&!isNaN(parseFloat(Q.lat))&&!isNaN(parseFloat(Q.lon))){
+  LAT=parseFloat(Q.lat);LON=parseFloat(Q.lon);
+  if(!Q.name)NAME='';
+  show();load();return;
+ }
+ if(Q.city){
+  get('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name='+encodeURIComponent(Q.city),
+   function(g){
+    if(g.results&&g.results.length){
+     var r=g.results[0];LAT=r.latitude;LON=r.longitude;
+     if(!Q.name)NAME=r.name+(r.country?', '+r.country:'');
+    }else{setErr('City "'+esc(Q.city)+'" not found, showing default');}
+    show();load();
+   },
+   function(){setErr('City lookup failed, showing default');show();load();});
+  return;
+ }
+ show();load();
+}
+function show(){document.getElementById('place').innerHTML=esc(NAME);}
+tick();setInterval(tick,1000);
+start();setInterval(load,900000);
+</script></body></html>
