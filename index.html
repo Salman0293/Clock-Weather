@@ -161,7 +161,7 @@ function start(){
 function show(){document.getElementById('place').innerHTML=esc(NAME);}
 
 var LEAGUES=[['eng.1','Premier League'],['uefa.champions','Champions League'],['uefa.europa','Europa League'],['uefa.europa.conf','Conference League']];
-var FXD={},FXFAIL=0;
+var FXD={},FXFAIL=0,FXUP='';
 function showView(v){
  document.getElementById('wrap').style.display=v==='main'?'':'none';
  document.getElementById('bfx').style.display=v==='main'?'':'none';
@@ -172,25 +172,19 @@ function ymd(d){return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())}
 function pd(t){var m=String(t).match(/^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/);return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])):new Date(NaN);}
 function fmtT(d){var h=d.getHours(),suf='';if(H12){suf=h>=12?'pm':'am';h=h%12;if(h===0)h=12;}else{h=p2(h);}return h+':'+p2(d.getMinutes())+suf;}
 function loadFx(){
- var n=new Date();
- var a=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),b=new Date(n.getFullYear(),n.getMonth(),n.getDate()+3);
- var rng=ymd(a)+'-'+ymd(b),left=LEAGUES.length;FXFAIL=0;
- function mk(code){
-  get('https://site.api.espn.com/apis/site/v2/sports/soccer/'+code+'/scoreboard?limit=100&dates='+rng,
-   function(j){
-    var out=[],ev=j.events||[];
-    for(var k=0;k<ev.length;k++){
-     try{
-      var c=ev[k].competitions[0],h=null,aw=null;
-      for(var q=0;q<c.competitors.length;q++){if(c.competitors[q].homeAway==='home')h=c.competitors[q];else aw=c.competitors[q];}
-      out.push({t:pd(ev[k].date),h:h.team.shortDisplayName||h.team.displayName,a:aw.team.shortDisplayName||aw.team.displayName,hs:h.score,as:aw.score,st:ev[k].status.type.state,dt:ev[k].status.type.shortDetail});
-     }catch(e){}
-    }
-    FXD[code]=out;done();
-   },function(){FXFAIL++;done();});
- }
- function done(){left--;if(left===0)renderFx();}
- for(var i=0;i<LEAGUES.length;i++)mk(LEAGUES[i][0]);
+ FXFAIL=0;
+ get('fixtures.json?t='+new Date().getTime(),
+  function(j){
+   FXD={};var ev=j.events||[];
+   for(var i=0;i<ev.length;i++){
+    var e=ev[i];
+    if(!FXD[e.c])FXD[e.c]=[];
+    FXD[e.c].push({t:pd(e.t),h:e.h,a:e.a,hs:e.hs,as:e.as,st:e.st,dt:e.dt});
+   }
+   FXUP=j.updated||'';
+   renderFx();
+  },
+  function(){FXFAIL=1;renderFx();});
 }
 function renderFx(){
  var n=new Date(),h='';
@@ -214,7 +208,7 @@ function renderFx(){
   h+='</div>';
  }
  document.getElementById('cols').innerHTML=h;
- document.getElementById('fxerr').innerHTML=FXFAIL?'Some competitions failed to load ('+FXFAIL+'/'+LEAGUES.length+')':'';
+ var u=pd(FXUP);document.getElementById('fxerr').innerHTML=FXFAIL?'Fixtures data not available yet':(isNaN(u.getTime())?'':'Updated '+fmtT(u));
 }
 tick();setInterval(tick,1000);
 start();setInterval(load,900000);loadFx();setInterval(loadFx,900000);
