@@ -18,6 +18,20 @@ html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-
 .d .ic{font-size:4.5vmax;margin:.4vmax 0}
 .d .hi{color:#ffb070}.d .lo{color:#7fb8ff}.d .pp{color:#888;font-size:2vmax}
 #err{color:#c66;font-size:2vmax;min-height:2.4vmax}
+
+.btn{position:fixed;top:1.5vmax;right:1.5vmax;z-index:5;font-size:2.4vmax;color:#aaa;background:#161616;border:1px solid #444;border-radius:1vmax;padding:.8vmax 1.6vmax;font-family:inherit;-webkit-appearance:none}
+#fx{position:absolute;top:0;left:0;right:0;bottom:0;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2vh 2vw 3vh;box-sizing:border-box}
+#fx h1{font-size:3.4vmax;font-weight:500;margin:.4vmax 0 1.6vmax;color:#e8e8e8}
+#cols{display:-webkit-box;display:-webkit-flex;display:flex}
+.col{-webkit-flex:1;flex:1;padding:0 1vmax;border-left:1px solid #222}
+.col:first-child{border-left:0}
+.col h2{font-size:2.6vmax;font-weight:600;color:#ffb070;margin:0 0 1vmax}
+.col h3{font-size:1.9vmax;font-weight:600;color:#7fb8ff;margin:1.4vmax 0 .5vmax;text-transform:uppercase;letter-spacing:.05em}
+.m{font-size:2.1vmax;color:#ddd;margin:.55vmax 0;line-height:1.25}
+.m b{color:#fff;font-weight:600;margin-right:.7vmax}
+.m .sc{color:#ffb070;font-weight:600}
+.none{font-size:2vmax;color:#666}
+#fxerr{font-size:1.8vmax;color:#c66;margin-top:1vmax}
 </style></head><body>
 <div id="wrap">
 <div><span id="time">--:--</span><span id="sec"></span><div id="date"></div><div id="place"></div></div>
@@ -25,6 +39,9 @@ html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-
 <div id="fc"></div>
 <div id="err"></div>
 </div>
+<button class="btn" id="bfx" onclick="showView('fx')">⚽ Fixtures</button>
+<div id="fx"><button class="btn" onclick="showView('main')">&#x1F552; Clock</button>
+<h1>Fixtures: Premier League &amp; Europe</h1><div id="cols"></div><div id="fxerr"></div></div>
 <script>
 /* URL options (add after the address, starting with ?, joined with &):
    city=London        place name (looked up automatically)
@@ -142,6 +159,63 @@ function start(){
  show();load();
 }
 function show(){document.getElementById('place').innerHTML=esc(NAME);}
+
+var LEAGUES=[['eng.1','Premier League'],['uefa.champions','Champions League'],['uefa.europa','Europa League'],['uefa.europa.conf','Conference League']];
+var FXD={},FXFAIL=0;
+function showView(v){
+ document.getElementById('wrap').style.display=v==='main'?'':'none';
+ document.getElementById('bfx').style.display=v==='main'?'':'none';
+ document.getElementById('fx').style.display=v==='fx'?'block':'none';
+ if(v==='fx'){document.getElementById('fx').scrollTop=0;loadFx();}
+}
+function ymd(d){return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())}
+function pd(t){var m=String(t).match(/^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/);return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])):new Date(NaN);}
+function fmtT(d){var h=d.getHours(),suf='';if(H12){suf=h>=12?'pm':'am';h=h%12;if(h===0)h=12;}else{h=p2(h);}return h+':'+p2(d.getMinutes())+suf;}
+function loadFx(){
+ var n=new Date();
+ var a=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),b=new Date(n.getFullYear(),n.getMonth(),n.getDate()+3);
+ var rng=ymd(a)+'-'+ymd(b),left=LEAGUES.length;FXFAIL=0;
+ function mk(code){
+  get('https://site.api.espn.com/apis/site/v2/sports/soccer/'+code+'/scoreboard?limit=100&dates='+rng,
+   function(j){
+    var out=[],ev=j.events||[];
+    for(var k=0;k<ev.length;k++){
+     try{
+      var c=ev[k].competitions[0],h=null,aw=null;
+      for(var q=0;q<c.competitors.length;q++){if(c.competitors[q].homeAway==='home')h=c.competitors[q];else aw=c.competitors[q];}
+      out.push({t:pd(ev[k].date),h:h.team.shortDisplayName||h.team.displayName,a:aw.team.shortDisplayName||aw.team.displayName,hs:h.score,as:aw.score,st:ev[k].status.type.state,dt:ev[k].status.type.shortDetail});
+     }catch(e){}
+    }
+    FXD[code]=out;done();
+   },function(){FXFAIL++;done();});
+ }
+ function done(){left--;if(left===0)renderFx();}
+ for(var i=0;i<LEAGUES.length;i++)mk(LEAGUES[i][0]);
+}
+function renderFx(){
+ var n=new Date(),h='';
+ for(var d=0;d<3;d++){
+  var day=new Date(n.getFullYear(),n.getMonth(),n.getDate()+d);
+  h+='<div class="col"><h2>'+(d===0?'Today':WD[day.getDay()])+' '+day.getDate()+' '+MO[day.getMonth()]+'</h2>';
+  var any=false;
+  for(var i=0;i<LEAGUES.length;i++){
+   var L=(FXD[LEAGUES[i][0]]||[]).filter(function(e){return e.t.getFullYear()===day.getFullYear()&&e.t.getMonth()===day.getMonth()&&e.t.getDate()===day.getDate();});
+   if(!L.length)continue;
+   any=true;
+   L.sort(function(x,y){return x.t-y.t;});
+   h+='<h3>'+LEAGUES[i][1]+'</h3>';
+   for(var k=0;k<L.length;k++){
+    var e=L[k],mid;
+    if(e.st==='pre')mid=' v ';else mid=' <span class="sc">'+e.hs+'-'+e.as+'</span> ';
+    h+='<div class="m"><b>'+fmtT(e.t)+'</b>'+esc(e.h)+mid+esc(e.a)+(e.st==='in'?' <span class="sc">LIVE '+esc(e.dt)+'</span>':'')+'</div>';
+   }
+  }
+  if(!any)h+='<div class="none">No matches</div>';
+  h+='</div>';
+ }
+ document.getElementById('cols').innerHTML=h;
+ document.getElementById('fxerr').innerHTML=FXFAIL?'Some competitions failed to load ('+FXFAIL+'/'+LEAGUES.length+')':'';
+}
 tick();setInterval(tick,1000);
-start();setInterval(load,900000);
+start();setInterval(load,900000);loadFx();setInterval(loadFx,900000);
 </script></body></html>
