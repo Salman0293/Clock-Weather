@@ -31,6 +31,22 @@ html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-
 @-webkit-keyframes snowmove{from{background-position:0 0,20px 30px}to{background-position:12px 70px,34px 140px}}
 @keyframes snowmove{from{background-position:0 0,20px 30px}to{background-position:12px 70px,34px 140px}}
 #wrap{z-index:2}
+
+.btn{position:fixed;right:2.5vmax;bottom:2.5vmax;z-index:9;font-family:inherit;font-size:2.6vmax;font-weight:600;color:#fff;letter-spacing:.02em;padding:1.1vmax 2.6vmax;border:1px solid rgba(255,255,255,.35);border-radius:5vmax;background:-webkit-linear-gradient(top,rgba(70,160,90,.85),rgba(25,100,55,.85));background:linear-gradient(to bottom,rgba(70,160,90,.85),rgba(25,100,55,.85));-webkit-box-shadow:0 .6vmax 2vmax rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35);box-shadow:0 .6vmax 2vmax rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35);-webkit-appearance:none;outline:none;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.btn:active{-webkit-transform:scale(.95);transform:scale(.95)}
+.btn.alt{background:-webkit-linear-gradient(top,rgba(90,110,150,.85),rgba(40,55,90,.85));background:linear-gradient(to bottom,rgba(90,110,150,.85),rgba(40,55,90,.85))}
+#fxv{position:absolute;top:0;left:0;right:0;bottom:0;z-index:3;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2.5vh 2.5vw 14vh;box-sizing:border-box}
+#fxv h1{font-size:3.6vmax;font-weight:600;margin:.4vmax 0 1.8vmax;color:#fff}
+#cols{display:-webkit-box;display:-webkit-flex;display:flex}
+.col{-webkit-flex:1;flex:1;padding:0 1.2vmax;border-left:1px solid rgba(255,255,255,.18)}
+.col:first-child{border-left:0;padding-left:0}
+.col h2{font-size:2.7vmax;font-weight:600;color:#ffc58a;margin:0 0 1.2vmax}
+.tm{font-size:2.4vmax;font-weight:700;color:#fff;margin:1.6vmax 0 .4vmax;padding-bottom:.3vmax;border-bottom:1px solid rgba(255,255,255,.15)}
+.m{font-size:2.2vmax;color:#eee;margin:.5vmax 0;line-height:1.25}
+.m b{color:#fff;font-weight:600;display:inline-block;min-width:5.6vmax}
+.m .sc{color:#ffc58a;font-weight:700}
+.none{font-size:2vmax;color:#aaa}
+#fxnote{font-size:1.7vmax;color:#999;margin-top:2vmax}
 </style></head><body>
 <div id="bg"></div><div id="fx"></div><div id="shade"></div>
 <div id="wrap">
@@ -39,6 +55,9 @@ html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-
 <div id="fc"></div>
 <div id="err"></div>
 </div>
+<button class="btn" id="bfx" onclick="showView('fx')">&#9917; Fixtures</button>
+<div id="fxv"><button class="btn alt" onclick="showView('main')">&#128338; Clock</button>
+<h1>Premier League fixtures</h1><div id="cols"></div><div id="fxnote"></div></div>
 <script>
 /* URL options (add after the address, starting with ?, joined with &):
    city=London        place name (looked up automatically)
@@ -192,6 +211,53 @@ function start(){
 }
 function show(){document.getElementById('place').innerHTML=esc(NAME);}
 
+
+var FXM=[],FXERR=0;
+function showView(v){
+ document.getElementById('wrap').style.display=v==='main'?'':'none';
+ document.getElementById('bfx').style.display=v==='main'?'':'none';
+ document.getElementById('fxv').style.display=v==='fx'?'block':'none';
+ if(v==='fx'){document.getElementById('fxv').scrollTop=0;loadFx();}
+}
+function seasonStr(){var n=new Date(),y=n.getFullYear();if(n.getMonth()<6)y--;return y+'-'+p2((y+1)%100);}
+function dstr(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function hm(t){
+ var m=String(t||'').match(/^(\d+):(\d+)/);
+ if(!m)return 'TBC';
+ var h=+m[1],suf='';
+ if(H12){suf=h>=12?'pm':'am';h=h%12;if(h===0)h=12;}else{h=p2(h);}
+ return h+':'+m[2]+suf;
+}
+function tn(n){return esc(String(n).replace(/ (AFC|FC)$/,'').replace(/^AFC /,''));}
+function loadFx(){
+ get('https://raw.githubusercontent.com/openfootball/football.json/master/'+seasonStr()+'/en.1.json',
+  function(j){FXM=j.matches||[];FXERR=0;renderFx();},
+  function(){FXERR=1;renderFx();});
+}
+function renderFx(){
+ var n=new Date(),h='',total=0;
+ for(var d=0;d<3;d++){
+  var day=new Date(n.getFullYear(),n.getMonth(),n.getDate()+d),key=dstr(day);
+  var L=[];
+  for(var i=0;i<FXM.length;i++){if(FXM[i].date===key)L.push(FXM[i]);}
+  L.sort(function(x,y){return String(x.time||'99').localeCompare(String(y.time||'99'));});
+  total+=L.length;
+  h+='<div class="col"><h2>'+(d===0?'Today':WD[day.getDay()])+' '+day.getDate()+' '+MO[day.getMonth()]+'</h2>';
+  if(!L.length)h+='<div class="none">No matches</div>';
+  var last=null;
+  for(var k=0;k<L.length;k++){
+   var m=L[k],mid=' v ';
+   if(m.score&&m.score.ft)mid=' <span class="sc">'+m.score.ft[0]+'-'+m.score.ft[1]+'</span> ';
+   var tt=hm(m.time);
+   if(tt!==last){h+='<div class="tm">'+tt+'</div>';last=tt;}
+   h+='<div class="m">'+tn(m.team1)+mid+tn(m.team2)+'</div>';
+  }
+  h+='</div>';
+ }
+ document.getElementById('cols').innerHTML=h;
+ document.getElementById('fxnote').innerHTML=FXERR?'Could not load fixtures data':'Data: openfootball (updated daily, UK kick-off times). Scores may lag by up to a day.';
+}
+setInterval(function(){if(document.getElementById('fxv').style.display==='block')loadFx();},1800000);
 tick();setInterval(tick,1000);
 start();setInterval(load,900000);setInterval(theme,60000);
 </script></body></html>
