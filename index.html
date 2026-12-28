@@ -6,21 +6,23 @@
 <title>Clock</title>
 <style>
 html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-system,Helvetica,Arial,sans-serif;overflow:hidden}
-#wrap{position:absolute;top:0;left:0;right:0;bottom:0;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:space-around;justify-content:space-around;text-align:center;padding:2vh 2vw 8vmax}
-#time{font-size:20vmax;font-weight:600;line-height:1;letter-spacing:.02em}
+#wrap{position:absolute;top:0;left:0;right:0;bottom:0;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:space-around;justify-content:space-around;text-align:center;padding:1.5vh 2vw 7vmax}
+#time{font-size:18vmax;font-weight:600;line-height:1;letter-spacing:.02em}
 #sec{font-size:8vmax;color:#888}
 #date{font-size:3.6vmax;color:#aaa;margin-top:1vmax}
-#place{font-size:2.4vmax;color:#777;margin-top:.6vmax}
+#place{display:none;font-size:2.4vmax;color:#777;margin-top:.6vmax}
 #now{font-size:4.5vmax;line-height:1.2;-webkit-flex:none;flex:none;margin-top:1vmax}
 #det{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-justify-content:space-around;justify-content:space-around;margin:1.6vmax 4vmax 0}
 .dt{-webkit-flex:1;flex:1;font-size:1.8vmax;color:#9aa;line-height:1.2}
 .dt b{display:block;font-size:3vmax;font-weight:600;color:#fff;margin-top:.4vmax}
 #now small{display:block;font-size:2.6vmax;color:#999;margin-top:.4vmax}
 #fc{display:-webkit-box;display:-webkit-flex;display:flex}
-.d{-webkit-flex:1;flex:1;font-size:2.4vmax;color:#ccc}
-.d .ic{font-size:4.5vmax;margin:.4vmax 0}
-.d .hi{color:#ffb070}.d .lo{color:#7fb8ff}.d .pp{color:#888;font-size:2vmax}
-#err{color:#c66;font-size:2vmax;min-height:2.4vmax}
+.d{-webkit-flex:1;flex:1;font-size:2.2vmax;color:#ccc}
+.d .ic{font-size:3.4vmax;margin:.3vmax 0}
+.d .tp{font-size:2.3vmax;font-weight:600;white-space:nowrap}
+.d .sl{color:#777;margin:0 .25vmax;font-weight:400}
+.d .hi{color:#ffb070}.d .lo{color:#7fb8ff}.d .pp{color:#888;font-size:1.8vmax}
+#err{color:#c66;font-size:2vmax}
 
 
 #bg{position:fixed;top:0;left:0;right:0;bottom:0;z-index:0;background-color:#000;-webkit-transition:background-color 5s;transition:background-color 5s}
@@ -34,6 +36,7 @@ html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-
 @-webkit-keyframes snowmove{from{background-position:0 0,20px 30px}to{background-position:12px 70px,34px 140px}}
 @keyframes snowmove{from{background-position:0 0,20px 30px}to{background-position:12px 70px,34px 140px}}
 #wrap{z-index:2}
+#wrap>div{-webkit-flex:none;flex:none}
 
 .btn{position:fixed;right:2vmax;bottom:2vmax;z-index:9;font-family:inherit;font-size:2.2vmax;font-weight:600;color:#fff;letter-spacing:.02em;padding:.9vmax 2.2vmax;border:1px solid rgba(255,255,255,.35);border-radius:5vmax;background:-webkit-linear-gradient(top,rgba(70,160,90,.85),rgba(25,100,55,.85));background:linear-gradient(to bottom,rgba(70,160,90,.85),rgba(25,100,55,.85));-webkit-box-shadow:0 .6vmax 2vmax rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35);box-shadow:0 .6vmax 2vmax rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35);-webkit-appearance:none;outline:none;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .btn:active{-webkit-transform:scale(.95);transform:scale(.95)}
@@ -51,7 +54,7 @@ html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-
 .none{font-size:2vmax;color:#aaa}
 #fxnote{font-size:1.7vmax;color:#999;margin-top:2vmax}
 
-#scene{height:14vh;position:relative;-webkit-flex:none;flex:none}
+#scene{height:12vh;position:relative;-webkit-flex:none;flex:none}
 #scene svg{display:none;width:100%;height:100%}
 #scene svg.on{display:block}
 </style></head><body>
@@ -140,7 +143,7 @@ function tick(){
  if(H12){suf=h>=12?' pm':' am';h=h%12;if(h===0)h=12;}else{h=p2(h);}
  document.getElementById('time').innerHTML=h+':'+p2(d.getMinutes());
  document.getElementById('sec').innerHTML=(SHOWSEC?':'+p2(d.getSeconds()):'')+suf;
- document.getElementById('date').innerHTML=WD[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]+' '+d.getFullYear();
+ document.getElementById('date').innerHTML=WD[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]+' '+d.getFullYear()+(NAME?' &nbsp;&middot;&nbsp; '+esc(NAME):'');
 }
 function get(url,ok,fail){
  var x=new XMLHttpRequest();
@@ -240,7 +243,7 @@ function render(j){
   var dt=new Date(+p[0],+p[1]-1,+p[2]);
   var pr=dl.precipitation_probability_max[i];
   h+='<div class="d"><div>'+(i===0?'Today':WD[dt.getDay()])+'</div><div class="ic">'+icon(dl.weather_code[i])+'</div>'+
-  '<div class="hi">'+Math.round(dl.temperature_2m_max[i])+'\u00B0</div><div class="lo">'+Math.round(dl.temperature_2m_min[i])+'\u00B0</div>'+
+  '<div class="tp"><span class="hi">'+Math.round(dl.temperature_2m_max[i])+'\u00B0</span><span class="sl">/</span><span class="lo">'+Math.round(dl.temperature_2m_min[i])+'\u00B0</span></div>'+
   '<div class="pp">\uD83D\uDCA7'+(pr===null||pr===undefined?'-':pr+'%')+'</div></div>';
  }
  document.getElementById('fc').innerHTML=h;
