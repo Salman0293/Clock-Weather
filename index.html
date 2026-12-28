@@ -80,7 +80,7 @@ html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-
 .stop{background:rgba(200,60,60,.75);margin:0 0 0 2vmax}
 .stl{display:inline-block;margin-top:2vmax;font-size:2vmax;color:#9cc7ff}
 #rnote{font-size:1.7vmax;color:#999;margin-top:2vmax}
-.btn.left{right:15vmax}
+.btn.lft{right:auto;left:2vmax}
 .btn.pur{background:-webkit-linear-gradient(top,rgba(150,100,200,.9),rgba(85,50,130,.9));background:linear-gradient(to bottom,rgba(150,100,200,.9),rgba(85,50,130,.9))}
 #scene{height:12vh;position:relative;-webkit-flex:none;flex:none}
 #scene svg{display:none;width:100%;height:100%}
@@ -107,7 +107,7 @@ html,body{margin:0;height:100%;background:#000;color:#e8e8e8;font-family:-apple-
 <div id="fxv">
 <h1>Premier League fixtures</h1><div id="cols"></div><div id="fxnote"></div></div>
 <button class="btn alt" id="bclk" style="display:none" onclick="showView('main')">&#128338; Clock</button>
-<button class="btn pur left" id="bfr" style="display:none" onclick="showView('radio')">&#128251; Radio</button>
+<button class="btn pur" id="bfr" style="display:none" onclick="showView('radio')">&#128251; Radio</button>
 <div id="rdv"><h1>Radio</h1>
 <div id="np"><div id="eq"><i></i><i></i><i></i><i></i></div><div id="npt">Not playing<div id="nps">Choose a station below</div></div><button class="stop" onclick="stopRadio()">&#9632; Stop</button></div>
 <div id="stl"></div>
@@ -317,6 +317,7 @@ function showView(v){
  document.getElementById('rdv').style.display=v==='radio'?'block':'none';
  document.getElementById('pitch').style.display=v==='fx'?'block':'none';
  document.getElementById('bclk').style.display=(v==='fx'||v==='radio')?'':'none';
+ document.getElementById('bclk').className='btn alt'+(v==='fx'?' lft':'');
  document.getElementById('bfr').style.display=v==='fx'?'':'none';
  if(v==='fx'){document.getElementById('fxv').scrollTop=0;loadFx();}
  if(v==='radio'){document.getElementById('rdv').scrollTop=0;radioInit();}
