@@ -96,21 +96,22 @@ body .rm~.btn{opacity:.45}
 
 #cav{position:absolute;top:0;left:0;right:0;bottom:0;z-index:3;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2vh 2vw 9vmax;box-sizing:border-box}
 #cg{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-justify-content:space-between;justify-content:space-between}
-.mo{width:32%;margin-bottom:1.6vmax;box-sizing:border-box;padding:.8vmax .9vmax .9vmax;border-radius:2vmax;border:2px solid #9c615c;background:transparent}
+.mo{width:32%;margin-bottom:1.6vmax;box-sizing:border-box;padding:.8vmax .9vmax .9vmax;border-radius:2vmax;border:0;background:rgba(140,140,140,.28)}
 .mh{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;height:4.2vmax}
 .mh h3{margin:0;font-size:2.3vmax;font-weight:800;color:#fff;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .stars{font-size:2.2vmax;color:#ffd24d;width:6vmax;text-align:left}
 .cat{width:6vmax;height:3.6vmax}
-.mt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1px solid #8a5650;border-radius:1.2vmax;overflow:hidden;background:transparent}
-.mt th{background:transparent;padding:.7vmax 0;font-weight:700;color:#f3dcd6;border-right:1px solid rgba(255,170,160,.18)}
+.mt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:0;background:transparent}
+.mt th{background:transparent;padding:.7vmax 0;font-weight:700;color:#ebebeb;border:0}
 .mt th b{display:block;font-size:1.5vmax;line-height:1.2;letter-spacing:.03em}
 .stars.r2{text-align:right}
 .mt th span{display:block;font-size:1.1vmax;color:#cfaea8}
 .mt th.r b{color:#ff7a70}
-.mt td{padding:.25vmax 0;text-align:center;border-top:1px solid rgba(255,170,160,.18);border-right:1px solid rgba(255,170,160,.18);font-size:1.9vmax;font-weight:700;color:#fff}
+.mt td{padding:.25vmax 0;text-align:center;border:0;font-size:1.9vmax;font-weight:700;color:#fff}
 .mt td.we{color:#ff9d96}
 .mt td.ho{color:#ff2a2a}
 .dy{width:3vmax;height:3vmax;line-height:3vmax;margin:0 auto;border-radius:50%}
+.mt td.ho .dy.tdy{color:#780a0a}
 .dy.tdy{background:#f6c445;color:#3a2a00;-webkit-box-shadow:0 0 1vmax rgba(246,196,69,.6);box-shadow:0 0 1vmax rgba(246,196,69,.6)}
 #clg{font-size:1.7vmax;color:#bbb;line-height:1.5;margin-top:.2vmax}
 #clg b{color:#ff2a2a}
@@ -457,12 +458,12 @@ function renderCal(){
   var ab=st+m,Y=2027+Math.floor(ab/12),mm=ab%12;
   var first=new Date(Y,mm,1),sd=first.getDay(),nd=new Date(Y,mm+1,0).getDate();
   h+='<div class="mo"><div class="mh"><h3>'+M3[mm]+' '+Y+'</h3></div><table class="mt"><tr>';
-  for(w=0;w<7;w++)h+='<th'+((w===0||w===6)?' class="r"':'')+'><b>'+CE[w]+'</b></th>';
+  for(w=0;w<7;w++)h+='<th'+((w===0)?' class="r"':'')+'><b>'+CE[w]+'</b></th>';
   h+='</tr><tr>';
   var c=0,i;
   for(i=0;i<sd;i++){h+='<td></td>';c++;}
   for(var d=1;d<=nd;d++){
-   var key=Y+'-'+p2(mm+1)+'-'+p2(d),dw=c%7,cl=HOL[key]?'ho':((dw===0||dw===6)?'we':'');
+   var key=Y+'-'+p2(mm+1)+'-'+p2(d),dw=c%7,cl=HOL[key]?'ho':((dw===0)?'we':'');
    h+='<td'+(cl?' class="'+cl+'"':'')+'><div class="dy'+(key===tk?' tdy':'')+'">'+d+'</div></td>';
    c++;
    if(c%7===0&&d<nd)h+='</tr><tr>';
